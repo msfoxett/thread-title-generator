@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thread Title Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1b1a1f;
+    --surface:#242329;
+    --thread-gold:#c9a227;
+    --thread-rose:#b5485e;
+    --ink:#ede8e0;
+    --ink-dim:#a8a39c;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Space Mono', monospace;
+    padding:48px 20px 80px;
+  }
+  .wrap{max-width:680px;margin:0 auto;}
+  .eyebrow{
+    font-size:11px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--thread-gold);
+    margin:0 0 14px;
+  }
+  h1{
+    font-family:'Cormorant Garamond', serif;
+    font-weight:600;
+    font-style:italic;
+    font-size:42px;
+    margin:0 0 10px;
+    color:var(--ink);
+  }
+  .sub{
+    color:var(--ink-dim);
+    font-size:13px;
+    line-height:1.6;
+    margin:0 0 36px;
+    max-width:480px;
+  }
+  .panel{margin-bottom:26px;}
+  .field-label{
+    font-size:11px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--ink-dim);
+    margin:0 0 10px;
+  }
+  .chip-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{
+    background:transparent;
+    border:1px solid rgba(168,163,156,.4);
+    color:var(--ink-dim);
+    font-family:'Space Mono', monospace;
+    font-size:11px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    padding:7px 13px;
+    border-radius:2px;
+    cursor:pointer;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  .chip:hover{border-color:var(--thread-gold);color:var(--ink);}
+  .chip.active{
+    background:var(--thread-gold);
+    border-color:var(--thread-gold);
+    color:#1b1a1f;
+    font-weight:700;
+  }
+  .keyword-input input{
+    width:100%;
+    background:var(--surface);
+    border:none;
+    border-bottom:1px solid rgba(168,163,156,.5);
+    color:var(--ink);
+    font-family:'Space Mono', monospace;
+    font-size:14px;
+    padding:10px 4px;
+    outline:none;
+  }
+  .keyword-input input:focus{border-bottom-color:var(--thread-gold);}
+  .keyword-input input::placeholder{color:rgba(168,163,156,.55);}
+  .generate-btn{
+    display:block;
+    width:100%;
+    background:var(--thread-gold);
+    color:#1b1a1f;
+    border:none;
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    padding:15px;
+    border-radius:2px;
+    cursor:pointer;
+    margin-top:8px;
+    transition:transform .1s, background .15s;
+  }
+  .generate-btn:hover{background:#e0bb33;}
+  .generate-btn:active{transform:scale(.99);}
+  .results{margin-top:36px;display:flex;flex-direction:column;gap:18px;}
+  .empty-state{
+    color:var(--ink-dim);
+    font-style:italic;
+    font-family:'Cormorant Garamond', serif;
+    font-size:18px;
+    text-align:center;
+    padding:30px 0;
+    border:1px dashed rgba(168,163,156,.25);
+    border-radius:3px;
+  }
+  .card{
+    position:relative;
+    background:var(--surface);
+    padding:26px 24px;
+    border-radius:3px;
+    animation:riseIn .35s ease both;
+  }
+  .card::before{
+    content:'';
+    position:absolute;
+    inset:9px;
+    border:1.5px dashed rgba(201,162,39,.32);
+    border-radius:1px;
+    pointer-events:none;
+  }
+  .stitch{
+    position:absolute;
+    font-size:11px;
+    color:var(--thread-gold);
+    opacity:.7;
+    line-height:1;
+  }
+  .stitch.tl{top:2px;left:2px;}
+  .stitch.tr{top:2px;right:2px;}
+  .stitch.bl{bottom:2px;left:2px;}
+  .stitch.br{bottom:2px;right:2px;}
+  .mood-tag{
+    font-size:10px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--thread-rose);
+    margin:0 0 10px;
+  }
+  .title{
+    font-family:'Cormorant Garamond', serif;
+    font-size:24px;
+    line-height:1.4;
+    color:var(--ink);
+    margin:0 0 16px;
+    white-space:pre-line;
+  }
+  .copy-btn{
+    background:none;
+    border:1px dashed rgba(168,163,156,.5);
+    color:var(--ink-dim);
+    font-family:'Space Mono', monospace;
+    font-size:10px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    padding:5px 11px;
+    border-radius:2px;
+    cursor:pointer;
+    transition:color .15s, border-color .15s;
+  }
+  .copy-btn:hover{color:var(--thread-gold);border-color:var(--thread-gold);}
+  .footer-note{
+    margin-top:44px;
+    font-size:11px;
+    color:rgba(168,163,156,.6);
+    text-align:center;
+    line-height:1.6;
+  }
+  @keyframes riseIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  @media (prefers-reduced-motion: reduce){
+    .card{animation:none;}
+    .chip,.generate-btn,.copy-btn{transition:none;}
+  }
+  @media (max-width:540px){
+    h1{font-size:32px;}
+    .wrap{padding:0;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow" id="spool"></p>
+  <h1>Thread Title Generator</h1>
+  <p class="sub">Pick a mood, drop in a name if you've got one, and pull the thread for a few options.</p>
+
+  <div class="panel">
+    <p class="field-label">Mood</p>
+    <div class="chip-row" id="moodRow"></div>
+  </div>
+
+  <div class="panel">
+    <p class="field-label">Format</p>
+    <div class="chip-row" id="styleRow"></div>
+  </div>
+
+  <div class="panel">
+    <label class="field-label" for="keyword">Character or plot thread <span style="opacity:.6">(optional)</span></label>
+    <div class="keyword-input"><input id="keyword" type="text" placeholder="e.g. Locke, the gala, a closed starter" maxlength="40"></div>
+  </div>
+
+  <button class="generate-btn" id="genBtn">Pull the Thread</button>
+
+  <div class="results" id="results">
+    <p class="empty-state">Choose a mood, then pull the thread.</p>
+  </div>
+
+  <p class="footer-note">Free to reuse on your own boards — swap the word banks for your own setting's vocabulary and it's yours.</p>
+</div>
+
+<script>
+const wordBanks = {
+  "Angst & Heartbreak": {
+    adjectives:["Broken","Hollow","Wounded","Bitter","Aching","Splintered","Unspoken","Forsaken","Shattered","Numb","Weary","Fractured","Scarred","Grieving","Withered","Discarded","Raw","Estranged"],
+    nouns:["Promise","Goodbye","Wreckage","Silence","Scar","Distance","Apology","Undoing","Regret","Grief","Absence","Ruin","Ashes","Reckoning","Memory","Fracture","Aftermath","Echo"],
+    verbs:["Bleeding","Breaking","Drowning","Unraveling","Falling Apart","Holding On","Letting Go","Burning Out","Walking Away","Losing the Light","Carrying the Weight","Choosing Silence"],
+    fragments:["what we buried","the wound that never closed","everything left unsaid","a debt paid in silence","the last thing i should have said","what's left when the dust settles","the apology that came too late","a love letter never sent","what we don't talk about","the version of us that didn't make it","how it ends, every time","what grief forgets to mention","the space where you used to be","nothing left to forgive"]
+  },
+  "Romance & Tension": {
+    adjectives:["Reckless","Quiet","Tangled","Inevitable","Stolen","Slow","Dangerous","Tender","Magnetic","Restless","Forbidden","Breathless","Electric","Patient","Unhurried","Wanting","Charged","Unspoken"],
+    nouns:["Heartbeat","Gravity","Static","Confession","Distance","Spark","Tension","Proximity","Pull","Ache","Want","Glance","Threshold","Almost","Heat","Undertow","Pulse","Hesitation"],
+    verbs:["Falling","Colliding","Lingering","Reaching","Burning Slow","Closing the Distance","Catching Fire","Holding Still","Leaning In","Losing the Thread","Giving In","Standing Too Close"],
+    fragments:["you were never just a friend","the line we keep crossing","too close to call it nothing","a slow and reckless thing","easier to want than to admit","what almost happened","the thing neither of us will name","a question i'm afraid to ask","how it feels to be looked at like that","the distance between two chairs","something we keep almost saying","not falling, just leaning","a careful kind of wanting","the space we keep choosing not to close"]
+  },
+  "Action & Conflict": {
+    adjectives:["Sharp","Loud","Unyielding","Final","Reckless","Relentless","Armed","Wild","Cold","Brutal","Unbroken","Desperate","Calculated","Fearless","Merciless","Hardened","Volatile","Last"],
+    nouns:["Standoff","Reckoning","Fallout","Battle Line","Ambush","Ultimatum","Ceasefire","Threshold","Aftermath","Casualty","Frontline","Endgame","Crossfire","Verdict","Retaliation","Wreckage","Siege","Breach"],
+    verbs:["Striking First","Holding the Line","Drawing Blood","Pushing Back","Going to War","Crossing the Line","Taking the Shot","Burning Bridges","Closing In","Calling the Shot","Choosing Sides","Drawing the Line"],
+    fragments:["no clean way out of this","somebody has to bleed first","the line in the sand","this ends tonight","the cost of winning","there's no version of this without casualties","someone has to make the call","what's left after the smoke clears","the only way out is through","when talking stops working","a war nobody agreed to","the price of standing your ground","what we're willing to lose","how far is too far"]
+  },
+  "Mystery & Secrets": {
+    adjectives:["Hidden","Tangled","Crooked","Unmarked","Buried","Locked","Whispered","Loose","Unsolved","Vanishing","Forged","Unverified","Suspicious","Coded","Unseen","Misfiled","Withheld","Quiet"],
+    nouns:["Thread","Ledger","Alibi","Blind Spot","Loose End","Cipher","Paper Trail","Witness","Informant","Motive","Confession","Discrepancy","Footnote","Case File","Inquiry","Tip-Off","Misdirection","Pattern"],
+    verbs:["Following the Trail","Asking Questions","Digging Deeper","Covering Tracks","Piecing It Together","Reading Between the Lines","Connecting the Dots","Watching Closely","Following the Money","Closing the File","Tying Up Loose Ends","Reopening the Case"],
+    fragments:["nothing here adds up","someone is lying","the truth has a price","follow the money, not the story","who else knew","the file that wasn't supposed to exist","a question nobody wants answered","what the report left out","one detail that doesn't fit","the witness who changed their story","who benefits if this stays buried","the timeline doesn't hold up","a secret with too many keepers","what they're not telling you"]
+  },
+  "Horror & Dread": {
+    adjectives:["Unnatural","Hollow","Crawling","Rotten","Unseen","Feral","Wrong","Starving","Silent","Festering","Watching","Cursed","Decaying","Unblinking","Restless","Pale","Voiceless","Skinless"],
+    nouns:["Static","Hush","Shadow","Marrow","Hollow","Dread","Threshold","Hunger","Whisper","Rot","Echo","Stillness","Nightmare","Abyss","Vessel","Omen","Corpse","Wail"],
+    verbs:["Watching From the Dark","Listening at the Door","Waking Up Wrong","Losing the Light","Hearing Things","Going Quiet","Coming Apart","Staying Hidden","Counting the Footsteps","Holding Your Breath","Looking Away","Locking the Door Twice"],
+    fragments:["something followed me home","it knows your name now","the lights went out first","don't look behind you","we should never have gone in","it was never empty here","something is wearing your face","the door was locked from the inside","it's closer than it sounds","we weren't the first ones down here","it stopped pretending to hide","something answered back","the static isn't static","you can still hear it breathing"]
+  },
+  "Found Family & Comfort": {
+    adjectives:["Steady","Warm","Worn","Borrowed","Mended","Quiet","Easy","Familiar","Patched","Gentle","Soft","Settled","Faithful","Worn-In","Unhurried","Welcomed","Held","Belonging"],
+    nouns:["Porch Light","Spare Key","Open Door","Hand-Me-Down","Late Dinner","Old Couch","Shared Blanket","Home","Kitchen Table","Spare Room","Family Recipe","Welcome Mat","Bedtime Story","Front Step","Worn Photo","Shared Umbrella","Quiet Morning","Familiar Voice"],
+    verbs:["Staying Awhile","Setting an Extra Plate","Leaving the Light On","Making Room","Coming Home","Patching Things Up","Showing Up Anyway","Pulling Up a Chair","Saving a Seat","Keeping the Porch Light On","Sharing the Last Slice","Calling It Home"],
+    fragments:["you can stay as long as you need","there's always room at this table","home was never a place","we keep finding our way back","family by choice, not by blood","the door is always unlocked for you","nobody eats alone here","we save you a seat anyway","it's not much, but it's yours too","however far you go, there's a way back","you don't have to knock anymore","the kind of quiet that feels like home","we built this out of leftovers and love","there's a spot for you on this couch"]
+  },
+  "Slice of Life": {
+    adjectives:["Ordinary","Lazy","Familiar","Small","Unhurried","Easy","Plain","Quiet","Sleepy","Mundane","Unremarkable","Comfortable","Routine","Predictable","Low-Key","Forgettable","Simple","Everyday"],
+    nouns:["Errand","Coffee Order","Bus Stop","Grocery List","Sunday Morning","Corner Store","Routine","Commute","Laundry Day","Lunch Break","Rainy Afternoon","Parking Lot","Waiting Room","Grocery Run","Vending Machine","Office Hallway","Quiet Evening","Weekend Chore"],
+    verbs:["Running Late","Killing Time","Waiting in Line","Taking the Long Way","Doing Nothing in Particular","Catching Up","Going Nowhere Fast","Stretching the Afternoon","Forgetting the Time","Losing Track of the Day","Putting Off the Dishes","Taking a Slow Lap"],
+    fragments:["just an ordinary tuesday","nothing happens until it does","small talk that goes nowhere good","an errand that takes too long","the long way home","a day with absolutely nothing on it","the kind of boring that's actually nice","waiting for the kettle, not much else","nothing worth writing down, until it was","a perfectly forgettable afternoon","the errand that turned into something else","a quiet day that didn't stay quiet","killing an hour that had nowhere to go","the most uneventful tuesday on record"]
+  }
+};
+
+const moodKeys = Object.keys(wordBanks);
+const styleOptions = [
+  {key:"any", label:"Mix It Up"},
+  {key:"phrase", label:"Phrase"},
+  {key:"line", label:"Atmospheric Line"},
+  {key:"question", label:"Question"}
+];
+
+let selectedMood = "any";
+let selectedStyle = "any";
+
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function buildPhrase(bank, keyword){
+  const variants = [
+    () => `${pick(bank.adjectives)} ${pick(bank.nouns)}`,
+    () => `${pick(bank.verbs)}`,
+    () => `A ${pick(bank.adjectives)} Kind of ${pick(bank.nouns)}`,
+    () => {
+      const n1 = pick(bank.nouns);
+      const rest = bank.nouns.filter(n => n !== n1);
+      const n2 = rest.length ? pick(rest) : n1;
+      return `${n1} and ${n2}`;
+    },
+    () => keyword ? `${keyword}'s ${pick(bank.nouns)}` : `${pick(bank.adjectives)} ${pick(bank.nouns)}`,
+    () => keyword ? `${pick(bank.nouns)} for ${keyword}` : `${pick(bank.verbs)}`
+  ];
+  return pick(variants)();
+}
+
+function buildAtmosphericLine(bank){
+  return pick(bank.fragments);
+}
+
+function buildKeywordPhrase(bank, keyword){
+  const variants = [
+    () => `${keyword}'s ${pick(bank.nouns)}`,
+    () => `${pick(bank.nouns)} for ${keyword}`
+  ];
+  return pick(variants)();
+}
+
+function buildQuestion(bank){
+  const variants = [
+    () => `What Do You Do With ${pick(bank.adjectives)} ${pick(bank.nouns)}?`,
+    () => `Who Said ${pick(bank.nouns)} Had to Be ${pick(bank.adjectives)}?`,
+    () => `Is ${pick(bank.nouns)} Worth ${pick(bank.verbs)}?`
+  ];
+  return pick(variants)();
+}
+
+function generateOne(moodKey, styleKey, keyword){
+  const bank = wordBanks[moodKey];
+  let text;
+  if (styleKey === "phrase") text = buildPhrase(bank, keyword);
+  else if (styleKey === "line") text = buildAtmosphericLine(bank);
+  else text = buildQuestion(bank);
+  return { text, mood: moodKey };
+}
+
+function resolvedMood(){ return selectedMood === "any" ? pick(moodKeys) : selectedMood; }
+function resolvedStyle(){
+  if (selectedStyle !== "any") return selectedStyle;
+  return pick(["phrase","line","question"]);
+}
+
+function buildChips(container, items, getKey, getLabel, onPick){
+  items.forEach(item => {
+    const btn = document.createElement("button");
+    btn.className = "chip";
+    btn.textContent = getLabel(item);
+    btn.type = "button";
+    if (getKey(item) === (container.id === "moodRow" ? selectedMood : selectedStyle)) {
+      btn.classList.add("active");
+    }
+    btn.addEventListener("click", () => {
+      container.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      onPick(getKey(item));
+    });
+    container.appendChild(btn);
+  });
+}
+
+const moodRow = document.getElementById("moodRow");
+buildChips(moodRow, ["any", ...moodKeys], k => k, k => k === "any" ? "Any / Surprise Me" : k, k => selectedMood = k);
+
+const styleRow = document.getElementById("styleRow");
+buildChips(styleRow, styleOptions, o => o.key, o => o.label, k => selectedStyle = k);
+
+document.getElementById("spool").textContent =
+  "SPOOL NO. " + String(Math.floor(Math.random()*900)+100).padStart(3,"0");
+
+const resultsEl = document.getElementById("results");
+const keywordInput = document.getElementById("keyword");
+
+function render(results){
+  resultsEl.innerHTML = "";
+  results.forEach((r, i) => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.style.animationDelay = (i * 0.08) + "s";
+
+    ["tl","tr","bl","br"].forEach(pos => {
+      const s = document.createElement("span");
+      s.className = "stitch " + pos;
+      s.textContent = "✕";
+      card.appendChild(s);
+    });
+
+    const tag = document.createElement("p");
+    tag.className = "mood-tag";
+    tag.textContent = r.mood;
+
+    const title = document.createElement("p");
+    title.className = "title";
+    title.textContent = r.text;
+
+    const btn = document.createElement("button");
+    btn.className = "copy-btn";
+    btn.textContent = "Copy";
+    btn.addEventListener("click", () => {
+      navigator.clipboard.writeText(r.text.replace("\n", " ")).then(() => {
+        btn.textContent = "Copied";
+        setTimeout(() => btn.textContent = "Copy", 1200);
+      });
+    });
+
+    card.append(tag, title, btn);
+    resultsEl.appendChild(card);
+  });
+}
+
+document.getElementById("genBtn").addEventListener("click", () => {
+  const keyword = keywordInput.value.trim();
+  const results = [];
+  const seenText = new Set();
+
+  if (keyword) {
+    const mood = resolvedMood();
+    const forced = { text: buildKeywordPhrase(wordBanks[mood], keyword), mood };
+    results.push(forced);
+    seenText.add(forced.text);
+  }
+
+  let attempts = 0;
+  while (results.length < 3 && attempts < 30) {
+    attempts++;
+    const r = generateOne(resolvedMood(), resolvedStyle(), keyword);
+    if (!seenText.has(r.text)) {
+      seenText.add(r.text);
+      results.push(r);
+    }
+  }
+
+  render(results);
+});
+</script>
+</body>
+</html>
