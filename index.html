@@ -75,19 +75,6 @@
     color:#1b1a1f;
     font-weight:700;
   }
-  .keyword-input input{
-    width:100%;
-    background:var(--surface);
-    border:none;
-    border-bottom:1px solid rgba(168,163,156,.5);
-    color:var(--ink);
-    font-family:'Space Mono', monospace;
-    font-size:14px;
-    padding:10px 4px;
-    outline:none;
-  }
-  .keyword-input input:focus{border-bottom-color:var(--thread-gold);}
-  .keyword-input input::placeholder{color:rgba(168,163,156,.55);}
   .generate-btn{
     display:block;
     width:100%;
@@ -195,7 +182,7 @@
 <div class="wrap">
   <p class="eyebrow" id="spool"></p>
   <h1>Thread Title Generator</h1>
-  <p class="sub">Pick a mood, drop in a name if you've got one, and pull the thread for a few options.</p>
+  <p class="sub">Pick a mood and pull the thread for a few options.</p>
 
   <div class="panel">
     <p class="field-label">Mood</p>
@@ -205,11 +192,6 @@
   <div class="panel">
     <p class="field-label">Format</p>
     <div class="chip-row" id="styleRow"></div>
-  </div>
-
-  <div class="panel">
-    <label class="field-label" for="keyword">Character or plot thread <span style="opacity:.6">(optional)</span></label>
-    <div class="keyword-input"><input id="keyword" type="text" placeholder="e.g. Locke, the gala, a closed starter" maxlength="40"></div>
   </div>
 
   <button class="generate-btn" id="genBtn">Pull the Thread</button>
@@ -280,7 +262,7 @@ let selectedStyle = "any";
 
 function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
 
-function buildPhrase(bank, keyword){
+function buildPhrase(bank){
   const variants = [
     () => `${pick(bank.adjectives)} ${pick(bank.nouns)}`,
     () => `${pick(bank.verbs)}`,
@@ -290,23 +272,13 @@ function buildPhrase(bank, keyword){
       const rest = bank.nouns.filter(n => n !== n1);
       const n2 = rest.length ? pick(rest) : n1;
       return `${n1} and ${n2}`;
-    },
-    () => keyword ? `${keyword}'s ${pick(bank.nouns)}` : `${pick(bank.adjectives)} ${pick(bank.nouns)}`,
-    () => keyword ? `${pick(bank.nouns)} for ${keyword}` : `${pick(bank.verbs)}`
+    }
   ];
   return pick(variants)();
 }
 
 function buildAtmosphericLine(bank){
   return pick(bank.fragments);
-}
-
-function buildKeywordPhrase(bank, keyword){
-  const variants = [
-    () => `${keyword}'s ${pick(bank.nouns)}`,
-    () => `${pick(bank.nouns)} for ${keyword}`
-  ];
-  return pick(variants)();
 }
 
 function buildQuestion(bank){
@@ -318,10 +290,10 @@ function buildQuestion(bank){
   return pick(variants)();
 }
 
-function generateOne(moodKey, styleKey, keyword){
+function generateOne(moodKey, styleKey){
   const bank = wordBanks[moodKey];
   let text;
-  if (styleKey === "phrase") text = buildPhrase(bank, keyword);
+  if (styleKey === "phrase") text = buildPhrase(bank);
   else if (styleKey === "line") text = buildAtmosphericLine(bank);
   else text = buildQuestion(bank);
   return { text, mood: moodKey };
@@ -361,7 +333,6 @@ document.getElementById("spool").textContent =
   "SPOOL NO. " + String(Math.floor(Math.random()*900)+100).padStart(3,"0");
 
 const resultsEl = document.getElementById("results");
-const keywordInput = document.getElementById("keyword");
 
 function render(results){
   resultsEl.innerHTML = "";
@@ -401,21 +372,13 @@ function render(results){
 }
 
 document.getElementById("genBtn").addEventListener("click", () => {
-  const keyword = keywordInput.value.trim();
   const results = [];
   const seenText = new Set();
-
-  if (keyword) {
-    const mood = resolvedMood();
-    const forced = { text: buildKeywordPhrase(wordBanks[mood], keyword), mood };
-    results.push(forced);
-    seenText.add(forced.text);
-  }
 
   let attempts = 0;
   while (results.length < 3 && attempts < 30) {
     attempts++;
-    const r = generateOne(resolvedMood(), resolvedStyle(), keyword);
+    const r = generateOne(resolvedMood(), resolvedStyle());
     if (!seenText.has(r.text)) {
       seenText.add(r.text);
       results.push(r);
